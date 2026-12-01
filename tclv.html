@@ -260,11 +260,17 @@ table.sp tr.sptot{color:#c3c9d4}
 const R_LEVELS=[{r:(0.618-0.382)/0.552, f:'fib 0.618 · TP', lab:'0.43R', minor:false},
                 {r:(1.000-0.382)/0.552, f:'fib 1 · anchor', lab:'1.12R', minor:false},
                 {r:(1.272-0.382)/0.552, f:'fib 1.272 · runner', lab:'1.61R', minor:false}];
+// Two runner targets for the same half (POTUS 2026-12-01, "full exit at 1 of fib after
+// partial"): out at fib 1, the swing the fib was drawn to, or at 1.272. Ordered by target —
+// 0.618, then 1, then 1.272. Colours are pinned so the 1.272 runs keep the colours they have
+// always had and each run to 1 is a deeper shade of its stop rule's hue (4:1 or better on the card).
 const MGMTS_OBVS=[
-  {k:'bh',   fam:'full', label:'Base hit · 100% @ 0.618',                                  short:'BH',   mid:'Base\u00a0hit'},
-  {k:'runE', fam:'p1',   label:'Run · 50% @ 0.618, stop to entry, runner to 1.272',        short:'RunE', mid:'Run\u00a0· entry\u00a0stop'},
-  {k:'runS', fam:'p2',   label:'Run · 50% @ 0.618, stop under swing low, runner to 1.272', short:'RunS', mid:'Run\u00a0· swing\u00a0stop'}];
-const FOOT_OBVS='R math: you type four prices — the stop at fib 0, the swing at fib 1, Max Run and your exit. The board solves L1 at 0.17, entry at 0.382, TP at 0.618 and the runner at 1.272, each snapped to the instrument\'s tick (MNQ and MES 0.25, MGC 0.10, MYM 1, crypto 0.02), and 1R is the risk of those snapped orders, (entry − stop) + (L1 − stop), on every trade whether or not L1 filled — 0.552 of the fib before snapping, so a base hit pays about +0.43R, L1 back to entry about +0.38R, a run to 1.272 about +1.02R and one back to entry about +0.21R. Max Run touching a snapped price is that order filling. The exit settles the rest: at or through the stop is the stop-out (both units, −1R), through the L1 price means L1 filled, and after the partial the runner closes at 1.272 if it printed, otherwise wherever you got out. As traded — half at 0.618, the rest at your exit — is the dashed line on the reach curve. A typed Back to Entry Time is the one thing the exit cannot show; an exit at or below entry counts as yes. The event clocks — 0.618, 1.272, back to entry, L1 to entry, exit — give every method its own time in trade.';
+  {k:'bh',   fam:'full', label:'Base hit · 100% @ 0.618',                                               short:'BH',    mid:'Base\u00a0hit'},
+  {k:'oneE', fam:'p1',   label:'Run to 1 · 50% @ 0.618, stop to entry, runner out at fib 1',             short:'Run1E', mid:'Run\u00a0to\u00a01\u00a0· entry\u00a0stop',     color:'hsl(215,90%,56%)'},
+  {k:'oneS', fam:'p2',   label:'Run to 1 · 50% @ 0.618, stop under swing low, runner out at fib 1',      short:'Run1S', mid:'Run\u00a0to\u00a01\u00a0· swing\u00a0stop',     color:'hsl(270,80%,62%)'},
+  {k:'runE', fam:'p1',   label:'Run to 1.272 · 50% @ 0.618, stop to entry, runner out at 1.272',        short:'RunE',  mid:'Run\u00a0to\u00a01.272\u00a0· entry\u00a0stop', color:'hsl(215,85%,74%)'},
+  {k:'runS', fam:'p2',   label:'Run to 1.272 · 50% @ 0.618, stop under swing low, runner out at 1.272', short:'RunS',  mid:'Run\u00a0to\u00a01.272\u00a0· swing\u00a0stop', color:'hsl(270,85%,74%)'}];
+const FOOT_OBVS='R math: you type four prices — the stop at fib 0, the swing at fib 1, Max Run and your exit. The board solves L1 at 0.17, entry at 0.382, TP at 0.618 and the runner targets at fib 1 and 1.272, each snapped to the instrument\'s tick (MNQ and MES 0.25, MGC 0.10, MYM 1, crypto 0.02), and 1R is the risk of those snapped orders, (entry − stop) + (L1 − stop), on every trade whether or not L1 filled — 0.552 of the fib before snapping, so a base hit pays about +0.43R, L1 back to entry about +0.38R, a run to fib 1 about +0.77R, a run to 1.272 about +1.02R and one back to entry about +0.21R. Max Run touching a snapped price is that order filling. The exit settles the rest: at or through the stop is the stop-out (both units, −1R), through the L1 price means L1 filled, and after the partial the runner closes at its target if it printed, otherwise wherever you got out. As traded — half at 0.618, the rest at your exit — is the dashed line on the reach curve. A typed Back to Entry Time is the one thing the exit cannot show; an exit at or below entry counts as yes. When price came back to entry and also printed a run\'s target, the entry-stop run is scored at entry unless the clocks show the target came first: 1.272 clocked before the return, or a return that was the exit itself. The event clocks — 0.618, 1.272, back to entry, L1 to entry, exit — give every method its own time in trade; fib 1 has no clock, so a run to 1 that filled there has no closing time.';
 let MGMTS=MGMTS_OBVS.slice();
 // Instrument class filter — futures and crypto share this log, so the top toggle splits
 // them. 'all' is legitimate: the R math is identical, only the tick grid differs.
@@ -277,10 +283,10 @@ let MGMTS=MGMTS_OBVS.slice();
 // scoring needs, so every card that reads a column it does not have is switched off.
 const BOARDS={
   tclv:  {view:'tclv', title:'TCLV', log:'Trade Log — TCLV', futuresOnly:false,
-          sub:'TCL 2.0 ladder off a swing-high AVWAP · two fills · futures 15s + crypto 1m · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1.272 · 1R = the full ladder',
+          sub:'TCL 2.0 ladder off a swing-high AVWAP · two fills · futures 15s + crypto 1m · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:true, emas:true, time:true, context:true, nth:true}},
   murray:{view:'tclv-murray', title:'TCLV - Murray', log:'Trade Log — TCLV (Murray)', futuresOnly:false,
-          sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1.272 · 1R = the full ladder',
+          sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
 };
 const BOARD=BOARDS[new URLSearchParams(location.search).get('board')]||BOARDS.tclv;
@@ -315,7 +321,8 @@ const TICK={MNQ:0.25, MES:0.25, MGC:0.1, MYM:1, BTC:0.02, ETH:0.02, SOL:0.02};
 const FIB={stop:0, l1:0.17, entry:0.382, tp:0.618, anchor:1, t1272:1.272, oneR:0.552};
 function computeR(row){
   const S=num(row.StopPrice), A=num(row.Anchor), MR=num(row.MaxRun), X=num(row.ExitPrice);
-  const r={bh:null, runE:null, runS:null};
+  const r={bh:null, oneE:null, oneS:null, runE:null, runS:null};
+  const every=v=>{ for(const k in r) r[k]=v; };
   const base={pair:row.Pair||null, session:row.Session||null, date:row.date||null, n:row.n??null, dir:row.Direction||null,
               tz:row.Timezone||null, entryTime:row.EntryTime||null,
               l1:!!row.L1Filled, hitEntry:!!row.HitEntry || hhmmToMin(row.BackTime)!=null, emaAligned:!!row.EmaAligned,
@@ -354,7 +361,7 @@ function computeR(row){
   // ── L1 filled: both units on, both close at the exit. Back at entry is +0.38R; the stop is −1R.
   if(base.l1Inferred){
     if(X==null){ base.why='L1 filled but no exit price'; return base; }
-    const v=(dir*(X-E)+dir*(X-L1))/oneR; r.bh=v; r.runE=v; r.runS=v; base.exitR=v;
+    const v=(dir*(X-E)+dir*(X-L1))/oneR; every(v); base.exitR=v;
     base.tIn=sameTimes(base.times, base.times.l1entry?'l1entry':'exit');
     return base;
   }
@@ -364,29 +371,51 @@ function computeR(row){
   if(!reached(TP)){
     if(X!=null && dir*(X-TP)>=-1e-9 && !base.why) base.why='exit is at or beyond 0.618 but Max Run is short of it — check Max Run';
     const v = X!=null ? dir*(X-E)/oneR : -1;
-    r.bh=v; r.runE=v; r.runS=v; base.exitR = X!=null ? v : null;
+    every(v); base.exitR = X!=null ? v : null;
     base.tIn=sameTimes(base.times,'exit');
     if(!base.note) base.note = X!=null ? 'entry only, closed before 0.618 — every method scored at the exit'
                                        : 'entry only, never reached 0.618, no exit price — a closed trade that never printed TP is a stop-out, −1R on every method';
     return base;
   }
-  // ── 0.618 printed. Base hit banks it all; the runs bank half and settle the runner.
-  const half=0.5*dir*(TP-E), runnerT=0.5*dir*(T-E), runnerX = X!=null ? 0.5*dir*(X-E) : null;
+  // ── 0.618 printed. Base hit banks it all; the runs bank half and settle the runner — out at
+  // fib 1, the swing the fib was drawn to, or at 1.272 (POTUS 2026-12-01: two targets, same half).
+  const A1=at(FIB.anchor);
+  const half=0.5*dir*(TP-E), runnerX = X!=null ? 0.5*dir*(X-E) : null;
   r.bh = dir*(TP-E)/oneR;
   base.exitR = runnerX!=null ? (half+runnerX)/oneR : null;      // as traded: half at 0.618, the rest at the exit
-  // 1.272 printed → the runner order filled there; otherwise the runner closed wherever the trade got out.
-  const runner = reached(T) ? runnerT : runnerX;
+  // A target that printed is the runner order filling there; otherwise the runner closed wherever the trade got out.
+  const runnerTo = P => reached(P) ? 0.5*dir*(P-E) : runnerX;
+  const run1=runnerTo(A1), runT=runnerTo(T);
   // Entry stop: a return to entry closes the runner there. The box says so; so does an exit at or below entry.
   const backToEntry = base.hitEntry || (X!=null && dir*(X-E)<=halfTick);
   base.backInferred = !base.hitEntry && backToEntry;
-  if(!base.hitEntry && X!=null && dir*(X-E)<=halfTick && !base.note) base.note='exit is at or below entry, so price came back after the partial — box left unticked; the entry-stop run is scored at entry';
-  r.runE = backToEntry ? half/oneR : runner!=null ? (half+runner)/oneR : null;
-  r.runS = runner!=null ? (half+runner)/oneR : null;
-  if(runner==null && !base.why && !base.note) base.note='no exit price and 1.272 did not print — the runner exits are unknown';
+  if(!base.hitEntry && X!=null && dir*(X-E)<=halfTick && !base.note) base.note='exit is at or below entry, so price came back after the partial — box left unticked; the entry-stop runs are scored at entry';
+  // Came back to entry AND printed the target: which was first? The clocks settle it when they can.
+  // 1.272 clocked before the return means every level up to 1.272 printed first. A return that was
+  // the exit itself — same minute, exit at or through entry — means Max Run, and every level it
+  // reached, came first. Otherwise the return is taken as first, as the 1.272 run always has been,
+  // so a guess never splits the two targets: on such a trade both entry-stop runs bank the +0.21R.
+  const mb=k=>minsBetween(base.times.entry, base.times[k]);      // minutes after the entry, across midnight
+  const tBack=mb('back'), t1272=mb('t1272'), tExit=mb('exit');
+  const before1272 = reached(T) && t1272!=null && tBack!=null && t1272<tBack;
+  const returnWasExit = hhmmToMin(base.times.back)!=null && hhmmToMin(base.times.back)===hhmmToMin(base.times.exit) && X!=null && dir*(X-E)<=halfTick;
+  const targetFirst = P => reached(P) && (before1272 || returnWasExit);
+  const entryStop = (P,run) => (backToEntry && !targetFirst(P)) ? half/oneR : run!=null ? (half+run)/oneR : null;
+  r.oneE = entryStop(A1,run1);  r.runE = entryStop(T,runT);
+  r.oneS = run1!=null ? (half+run1)/oneR : null;
+  r.runS = runT!=null ? (half+runT)/oneR : null;
+  if(!base.why && !base.note){
+    if(run1==null) base.note='no exit price and fib 1 did not print — the runner exits are unknown';
+    else if(runT==null) base.note='no exit price and 1.272 did not print — the 1.272 runner exits are unknown';
+    else if(backToEntry && reached(A1) && !targetFirst(A1))
+      base.note='fib 1 printed and price also came back to entry, and the clocks cannot say which was first — both entry-stop runs are scored at entry';
+  }
   // Time in trade per method: the clock of the event that closed it, measured from the entry.
-  const mb=k=>minsBetween(base.times.entry, base.times[k]);
-  const tExit=mb('exit'), tRun=(reached(T)&&base.times.t1272)?mb('t1272'):tExit;   // a run leaves at the 1.272 print when it filled there, otherwise at the exit
-  base.tIn={ bh:mb('tp'), trail:tExit, runS:tRun, runE: backToEntry ? (base.times.back ? mb('back') : tExit) : tRun };
+  const tRun=(reached(T)&&base.times.t1272)?t1272:tExit;   // a run leaves at the 1.272 print when it filled there, otherwise at the exit
+  const tOne=reached(A1)?null:tExit;                        // fib 1 has no clock: a run to 1 that filled there has no closing time
+  const tStop=base.times.back?tBack:tExit;
+  base.tIn={ bh:mb('tp'), trail:tExit, oneS:tOne, runS:tRun,
+             oneE:(backToEntry&&!targetFirst(A1))?tStop:tOne, runE:(backToEntry&&!targetFirst(T))?tStop:tRun };
   return base;
 }
 
@@ -428,15 +457,21 @@ function fullStats(series){
 // `what` is the rule. `test` is the line that was missing everywhere: which logged field
 // settles this outcome, at which level, and what happens on a miss. A reader cannot judge
 // a number without knowing what produced it.
-const LADDER_PREAMBLE='Two limit orders on the TCL fib: <b>entry at 0.382</b> — placed just in front of an AVWAP anchored over a swing high — and <b>L1 at 0.17</b>, with the <b>stop at fib 0</b> and the swing at 1. You type the stop, the swing, Max Run and your exit; the orders are solved from the first two and snapped to the tick. <b>1R is the full two-fill risk</b> of those orders, whether or not L1 filled. First target 0.618, runner target 1.272. The exit settles the stop-out, the L1 fill and where the runner closed; a typed Back to Entry Time settles the entry-stop run, and the clocks give each exit its time in trade.';
+const LADDER_PREAMBLE='Two limit orders on the TCL fib: <b>entry at 0.382</b> — placed just in front of an AVWAP anchored over a swing high — and <b>L1 at 0.17</b>, with the <b>stop at fib 0</b> and the swing at 1. You type the stop, the swing, Max Run and your exit; the orders are solved from the first two and snapped to the tick. <b>1R is the full two-fill risk</b> of those orders, whether or not L1 filled. First target 0.618; the runner targets fib 1 or 1.272, and each run is scored both ways. The exit settles the stop-out, the L1 fill and where the runner closed; a typed Back to Entry Time settles the entry-stop run, and the clocks give each exit its time in trade.';
 const MARIO_PREAMBLE=LADDER_PREAMBLE;
 const METHOD_INFO={};
 Object.assign(METHOD_INFO,{
   bh:{what:'Entry only: close the whole position at 0.618. L1 filled: both units close at your exit — back at entry +0.38R, the stop −1R.',
       test:'Gated by <b>Max Run</b> touching the snapped 0.618 price. L1 is a logged fact, or read off an exit through the L1 price. An entry-only trade that never reached 0.618 scores at its exit.',
       fail:'The lowest-variance method on the board: +0.43R or −1R on entry-only trades, nothing in between.'},
+  oneE:{what:'Entry only: half off at 0.618, stop to entry, the rest out at fib 1 — the swing the fib was drawn to. Comes back to entry → +0.21R; fib 1 prints → +0.77R; otherwise the runner closes wherever the trade got out.',
+      test:'<b>Max Run</b> touching the snapped fib 1 price fills the runner; <b>Back to Entry Time</b> — or an exit at or below entry — stops it at entry. When both happened, entry is taken as first unless the clocks show fib 1 came first: 1.272 clocked before the return, or a return that was the exit itself. Those trades carry a note.',
+      fail:'Gives up the 1.272 leg — about 0.25R on every runner that gets there — to bank the swing on trades that stall between fib 1 and 1.272.'},
+  oneS:{what:'Entry only: half off at 0.618, stop under the swing low, the rest out at fib 1. Fib 1 prints → +0.77R; otherwise the runner closes at your exit — the swing stop, a trailed stop, wherever you got out.',
+      test:'<b>Max Run</b> touching the snapped fib 1 price fills the runner; otherwise the runner half is scored at your <b>Exit Price</b>.',
+      fail:'The swing stop\'s room with a nearer target: it banks the stall at the swing, and every runner that would have reached 1.272 is capped at fib 1.'},
   runE:{what:'Entry only: half off at 0.618, stop to entry, runner to 1.272. Comes back to entry → +0.21R; 1.272 prints → +1.02R; otherwise the runner closes wherever the trade got out.',
-      test:'<b>Back to Entry Time</b> — or an exit at or below entry — settles the runner at entry; otherwise <b>Max Run</b> against 1.272, else the runner is scored at your <b>Exit Price</b>.',
+      test:'<b>Back to Entry Time</b> — or an exit at or below entry — settles the runner at entry; otherwise <b>Max Run</b> against 1.272, else the runner is scored at your <b>Exit Price</b>. If 1.272 printed too, entry is taken as first unless the clocks show 1.272 came first.',
       fail:'Gives back the base-hit edge on every trade that reverses after the partial; needs 1.272 to print often enough to pay for that.'},
   runS:{what:'Entry only: half off at 0.618, stop under the swing low, runner to 1.272. 1.272 prints → +1.02R; otherwise the runner closes at your exit — the swing stop, a trailed stop, wherever you got out.',
       test:'<b>Max Run</b> against 1.272 settles a filled runner; otherwise the runner half is scored at your <b>Exit Price</b>.',
@@ -628,7 +663,7 @@ function anchorCard(pool){
 // forward, across midnight if need be, so a 23:50 entry closed at 00:10 is 20 minutes.
 function hhmmToMin(s){ const d=String(s??'').replace(/\D/g,''); if(d.length<3||d.length>4) return null; const h=+d.slice(0,-2), m=+d.slice(-2); return (h<24&&m<60)?h*60+m:null; }
 function minsBetween(a,b){ const A=hhmmToMin(a), B=hhmmToMin(b); return (A==null||B==null)?null:(B-A+1440)%1440; }
-function sameTimes(times,k){ const v=minsBetween(times.entry,times[k]); return {bh:v,runE:v,runS:v,trail:v}; }
+function sameTimes(times,k){ const v=minsBetween(times.entry,times[k]); return {bh:v,oneE:v,oneS:v,runE:v,runS:v,trail:v}; }
 // Which trade of the session this was — first of London, second of London — counted per trader,
 // per day, per session, in entry-clock order (POTUS 2026-11-01: "an auto-calc"). Rows without an
 // entry clock get no number. Runs once per load on the whole log, so a filter never renumbers.
@@ -655,7 +690,7 @@ function timeCard(pool){
   const missing=pool.filter(t=>t.tIn&&t.tIn.trail==null).length;
   return `<div class="card" style="margin-bottom:12px"><div class="lbl">Time in trade — when each exit would have closed it</div>
     <table class="sp"><thead><tr><th>Exit</th><th>Median</th><th>Mean</th><th>Longest</th><th>n</th></tr></thead><tbody>${body}</tbody></table>
-    <div class="mnote">Minutes from the entry clock to the moment that exit closes the trade: the base hit at the 0.618 print, the entry-stop run at the return to entry, a run at the 1.272 print when it filled there and otherwise at your exit; an L1 trade at its close back at entry, or at your exit. Each row counts only the trades whose settling clock was logged${missing?` — ${missing} trade${missing===1?'':'s'} carry no exit time yet`:''}.</div></div>`;
+    <div class="mnote">Minutes from the entry clock to the moment that exit closes the trade: the base hit at the 0.618 print, the entry-stop runs at the return to entry, a run to 1.272 at the 1.272 print when it filled there and otherwise at your exit; an L1 trade at its close back at entry, or at your exit. Fib 1 has no clock on the log, so a run to 1 shows only the trades it closed at entry or at your exit. Each row counts only the trades whose settling clock was logged${missing?` — ${missing} trade${missing===1?'':'s'} carry no exit time yet`:''}.</div></div>`;
 }
 // ── minutes from the session open ────────────────────────────────────────────
 // The trader logs the clock they read (Timezone) and the entry time on it. The board turns
@@ -1106,6 +1141,7 @@ const M_COLOR=(()=>{ const out={trail:'#9aa3b2'}, byFam={};
     const n=Math.max(ks.length-1,1);
     out[k]= fam==='full' ? `hsl(${Math.round(52-52*i/n)},95%,60%)`
           : `hsl(${FAM_HUE[fam]??0},${fam==='p2.75'?45:85}%,${Math.round(74-32*i/n)}%)`; }));
+  MGMTS_OBVS.forEach(m=>{ if(m.color) out[m.k]=m.color; });   // a method may pin its colour (TCLV: the runs to 1)
   return out; })();
 function reachCurveSVG(pool){
   // Green is what PRICE did — max run — and is the same for every method. Every other
@@ -1234,7 +1270,7 @@ function reachCurveSVG(pool){
       ${selPath}${grid}
     </svg>
     ${legend}${stats}
-    <div class="fsub" style="margin:6px 0 0">Green is how often price reached each level at all — the same for every method, because it is what price did. Each thin line is how often one exit still held that level when it closed the trade: Base hit stops at 0.43R because it can never keep more; the two runs step up to 1.02R only on trades where 1.272 printed, and otherwise sit wherever the runner got out. The dashed line is the trade as traded: half at 0.618, the rest at your exit. Names are ordered best to worst by how much of the offered R each exit captured — the figure beside each — and that order is by definition the expectancy order too. Click a name to make its line bold and read its numbers. The axis runs from entry (0R) to just past the 1.272 runner target. Marks sit at the fib's nominal R; with orders snapped to the tick, a trade's own figure lands within a tick of its mark.${below?` <b>${below} trade${below===1?'':'s'}</b> carry a Max Run below entry — check the log.`:''}${offChart?` <b>${offChart} trade${offChart===1?'':'s'}</b> ran past ${maxR}R, the longest to ${longest.toFixed(1)}R.`:''}${unknown?` <b>${unknown} trade${unknown===1?'':'s'}</b> left out: no exit price, or a runner exit unknown, so no single pool could carry every line.`:''} Everything outside the axis is still counted in every number here.</div>
+    <div class="fsub" style="margin:6px 0 0">Green is how often price reached each level at all — the same for every method, because it is what price did. Each thin line is how often one exit still held that level when it closed the trade: Base hit stops at 0.43R because it can never keep more; the runs to 1 step up to 0.77R on trades where fib 1 printed, the runs to 1.272 to 1.02R only where 1.272 printed, and otherwise each sits wherever its runner got out. The dashed line is the trade as traded: half at 0.618, the rest at your exit. Names are ordered best to worst by how much of the offered R each exit captured — the figure beside each — and that order is by definition the expectancy order too. Click a name to make its line bold and read its numbers. The axis runs from entry (0R) to just past the 1.272 runner target. Marks sit at the fib's nominal R; with orders snapped to the tick, a trade's own figure lands within a tick of its mark.${below?` <b>${below} trade${below===1?'':'s'}</b> carry a Max Run below entry — check the log.`:''}${offChart?` <b>${offChart} trade${offChart===1?'':'s'}</b> ran past ${maxR}R, the longest to ${longest.toFixed(1)}R.`:''}${unknown?` <b>${unknown} trade${unknown===1?'':'s'}</b> left out: no exit price, or a runner exit unknown, so no single pool could carry every line.`:''} Everything outside the axis is still counted in every number here.</div>
   </div>`;
 }
 
@@ -1600,7 +1636,7 @@ function primerBlock(){
     <div class="primhd" id="primTog"><span>How to read this board</span><span class="mini">${PRIMER_OPEN?'– collapse':'+ expand'}</span></div>
     ${PRIMER_OPEN?`<div class="primbody">
       <p><b>Every row is the same trades read a different way.</b> Every exit rule scored against one log — not ten separate samples. Do not add the n column up.</p>
-      <p><b>One ruler.</b> The fib is the ladder: stop at 0, L1 at 0.17, entry at 0.382, swing at 1. You type the stop, the swing, Max Run and your exit; the orders are solved and snapped to the tick, and 1R is the full two-fill risk of those orders on every trade whether or not L1 filled — about 0.552 of the fib, so an entry-only base hit is about +0.43R and an L1 fill closed back at entry about +0.38R. Three exits are scored on the same trades: close it all at 0.618; take half there and run the rest to 1.272 with the stop at entry; or the same run with the stop under the swing low. The exit price settles what each would have paid; the trade as traded is drawn beside them on the reach curve.</p>
+      <p><b>One ruler.</b> The fib is the ladder: stop at 0, L1 at 0.17, entry at 0.382, swing at 1. You type the stop, the swing, Max Run and your exit; the orders are solved and snapped to the tick, and 1R is the full two-fill risk of those orders on every trade whether or not L1 filled — about 0.552 of the fib, so an entry-only base hit is about +0.43R and an L1 fill closed back at entry about +0.38R. Five exits are scored on the same trades: close it all at 0.618; or take half there and run the rest — out at fib 1, the swing, or at 1.272 — each with the stop moved to entry or left under the swing low. The exit price settles what each would have paid; the trade as traded is drawn beside them on the reach curve.</p>
       <p><b>Ranked by expectancy</b> — mean R per trade. The 95% interval is printed on every row so you can see how much of a mean rests on one outlier; it no longer decides the order. A wide interval that crosses zero is a lean, not a verdict, and the card above says so.</p>
       <p><b>Worst run and streak sit behind a divider</b> because they depend on the order the trades happened in. Reshuffle the log and they change; expectancy and win% do not. When more than one pair is in view they are computed per pair and the worst pair is shown, named — a streak that alternates instruments is a fact about the day, not about either instrument.</p>
     </div>`:''}
