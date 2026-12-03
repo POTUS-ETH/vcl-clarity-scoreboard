@@ -366,6 +366,10 @@ const TCLV_MURRAY = { name: 'tclv-murray', ds: '41f7e541-46b5-81e8-b7cd-000b7207
   log: 'Trade Log — TCLV (Murray)', page: 'the TCLV - Murray page',
   required: ['#','Trade','Date','Session','Timeframe','Pair','Direction',
     'Stop Price (0 of Fib)','1 of Fib Price','Max Run','Exit Price','L1 Filled','Hit entry after partial','EMAs aligned','Notes'] };
+// Erik Hubacher (1:1 client, 2026-12-03): the same client log as Murray's, column for column.
+const TCLV_ERIK = { name: 'tclv-erik', ds: '42b7e541-46b5-814d-88e8-000b33cc45b4', db: '42b7e54146b581f19a2ef7d27f82e25b',
+  log: 'Trade Log — TCLV (Erik)', page: 'the TCLV - Erik page',
+  required: TCLV_MURRAY.required };
 const V4_FUTURES_DATA_SOURCE = '36c587c3-62eb-4387-bd8c-f792ce46cf46'; // VCL Clarity V4 — FUTURES (MNQ/MES/MGC, 15s only)
 const V4_FUTURES_DB = '8a5b399ef07d442498a69e3a83f4e052';     // same log, classic /databases endpoint
 
@@ -1143,6 +1147,7 @@ export default {
         'v7-vcs':     () => computeV6Obvs(env.NOTION_TOKEN, { ds: V7_DATA_SOURCE, db: V7_DB, name: 'v7-vcs', extra: ['VWAP Anchor'] }),
         'tclv':       () => computeTclv(env.NOTION_TOKEN, TCLV_MAIN),
         'tclv-murray': () => computeTclv(env.NOTION_TOKEN, TCLV_MURRAY),
+        'tclv-erik':  () => computeTclv(env.NOTION_TOKEN, TCLV_ERIK),
         'v3-craig':  () => computeCraig(env.NOTION_TOKEN),
         'v3-raw':    () => computeV3Raw2(env.NOTION_TOKEN),
         'v3-shots':  () => computeV3Shots(env.NOTION_TOKEN),
