@@ -294,6 +294,9 @@ const BOARDS={
   ghazala:{view:'tclv-ghazala', title:'TCLV - Ghazala', log:'Trade Log — TCLV (Ghazala)', futuresOnly:false,
           sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
+  reynaldo:{view:'tclv-reynaldo', title:'TCLV - Reynaldo', log:'Trade Log — TCLV (Reynaldo)', futuresOnly:false,
+          sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
+          cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
 };
 const BOARD=BOARDS[new URLSearchParams(location.search).get('board')]||BOARDS.tclv;
 const CARDS=Object.assign({ema:false, anchor:false}, BOARD.cards);
