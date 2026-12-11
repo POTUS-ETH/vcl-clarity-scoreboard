@@ -8,6 +8,7 @@ const fs=require('fs'), path=require('path');
 const src=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','tclv.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const num=x=>(x===null||x===undefined||x==='')?null:Number(x);
 eval(src.match(/const TICK=\{[^\n]*\n/)[0]+src.match(/const FIB=\{[^\n]*\n/)[0]+src.match(/function computeR\(row\)\{[\s\S]*?\n\}/)[0]
+    +src.match(/const FIB_WHOLE=\{[^\n]*\n/)[0]+src.match(/function computeWhole\(row\)\{[\s\S]*?\n\}/)[0]+'\n'
     +src.match(/function hhmmToMin\([^\n]*\n/)[0]+src.match(/function minsBetween\([^\n]*\n/)[0]+src.match(/function sameTimes\([^\n]*\n/)[0]
     +src.match(/function numberTradesInSession\(rows\)\{[\s\S]*?\n\}\n/)[0]);
 const oneR=55.15, BH=23.5/oneR, BE=11.75/oneR, L1R=21.25/oneR, RUN=(11.75+44.5)/oneR, ONE=(11.75+30.875)/oneR;
@@ -91,5 +92,87 @@ for(const [name,row,exp] of geo){
               {trader:'Gonza',date:'2026-11-01',session:'London',entryTime:'0905'},{trader:'POTUS',date:'2026-11-01',session:'London'},{trader:'POTUS',date:'2026-11-01',session:'NY AM',entryTime:'1500'}];
   numberTradesInSession(rows); const got=rows.map(r=>r.nInSession), want=[2,1,1,null,1];
   const ok3=JSON.stringify(got)===JSON.stringify(want); console.log((ok3?'ok   ':'FAIL ')+'trade of session: per trader, per day, per session, entry-clock order'); if(!ok3){fails++; console.log('    got',got,'want',want);} }
+// ── exits:'whole' (Grant, 2026-12-11): the same ladder with no partial. Entry only comes off whole at 0.95,
+// L1 comes off whole at 0.55, and the three outcomes differ only in the stop after 0.618 prints. On the
+// standard fib: 0.55 = 116.75 (116.8 snapped), 0.618 = 123.50, 0.95 = 156.75 (156.8 snapped).
+const one=p=>(p-100)/oneR, W95=one(156.75), W55=(16.75+38)/oneR, same=v=>[v,v,v];
+const whole=[
+ // name, row, [hold, trail to entry, trail under swing], red flag regex or null, soft note regex or null
+ ['0.95 printed, nothing came back',                            {...L,MaxRun:156.75,ExitPrice:156.75},                                          same(W95), null, null],
+ ['0.618, back to entry, then 0.95; swing low held',            {...L,MaxRun:156.75,ExitPrice:156.75,HitEntry:true},                            [W95,0,W95], null, null],
+ ['0.618, back through the swing stop (95), then 0.95',         {...L,MaxRun:156.75,ExitPrice:156.75,HitEntry:true,SwingHit:true,SwingStop:95}, [W95,0,one(95)], null, null],
+ ['same, only the swing box ticked: entry sat in the way',      {...L,MaxRun:156.75,ExitPrice:156.75,SwingHit:true,SwingStop:95},               [W95,0,one(95)], null, /came back to entry/],
+ ['0.618, then all the way to the stop',                        {...L,L1Filled:true,MaxRun:130,ExitPrice:61.8,HitEntry:true,SwingHit:true,SwingStop:95}, [-1,0,one(95)], null, null],
+ ['same, no boxes at all: read off the exit',                   {...L,MaxRun:130,ExitPrice:61.8,SwingStop:95},                                  [-1,0,one(95)], null, /L1 must have filled/],
+ ['same, and no swing price: that one outcome is blank',        {...L,MaxRun:130,ExitPrice:61.8},                                               [-1,0,null], /Swing Stop Price is blank/, /L1 must have filled/],
+ ['0.618, L1 filled after, out at 0.55',                        {...L,L1Filled:true,MaxRun:130,ExitPrice:116.75,HitEntry:true,SwingHit:true,SwingStop:95}, [W55,0,one(95)], null, null],
+ ['L1 first, both off at 0.55',                                 {...L,L1Filled:true,MaxRun:116.75,ExitPrice:116.75},                            same(W55), null, null],
+ ['L1 first, stopped',                                          {...L,L1Filled:true,MaxRun:105,ExitPrice:61.8},                                 same(-1), null, null],
+ ['L1 first, closed by hand back at entry',                     {...L,L1Filled:true,MaxRun:105,ExitPrice:100},                                  same(L1R), null, /closed between the stop and 0.55/],
+ ['L1 filled, never reached 0.55, no exit: stop-out',           {...L,L1Filled:true,MaxRun:105},                                                same(-1), null, /never reached 0.55/],
+ ['L1 filled, Max Run past 0.55, no exit: unknown',             {...L,L1Filled:true,MaxRun:120},                                                same(null), /no exit price/, null],
+ ['L1 ticked, 0.618 printed, out at 0.55, no boxes',            {...L,L1Filled:true,MaxRun:130,ExitPrice:116.75},                               same(W55), null, /read as L1 first/],
+ ['L1 ticked but 0.95 typed as the exit: out at 0.55',          {...L,L1Filled:true,MaxRun:156.75,ExitPrice:156.75},                            same(W55), null, /the exit typed is past it/],
+ ['entry only, short of 0.618, closed at 110',                  {...L,MaxRun:120,ExitPrice:110},                                                same(one(110)), null, /closed before 0.618/],
+ ['entry only, out at exactly 0.55: did L1 fill?',              {...L,MaxRun:116.75,ExitPrice:116.75},                                          same(one(116.75)), /L1 Filled is not ticked/, null],
+ ['entry only, never reached a target, no exit: stop-out',      {...L,MaxRun:110},                                                              same(-1), null, /stop-out/],
+ ['entry only, between 0.55 and 0.618, no exit: unknown',       {...L,MaxRun:120},                                                              same(null), /no exit price/, null],
+ ['trailed out at entry, typed as the exit',                    {...L,MaxRun:130,ExitPrice:100,HitEntry:true},                                  [null,0,null], /the exit is the trailed stop/, null],
+ ['trailed out under the swing low (97), typed, no boxes',      {...L,MaxRun:130,ExitPrice:97},                                                 [null,0,one(97)], /the exit is the trailed stop/, /came back to entry/],
+ ['same with the boxes and the price (95)',                     {...L,MaxRun:130,ExitPrice:95,HitEntry:true,SwingHit:true,SwingStop:95},        [null,0,one(95)], /the exit is the trailed stop/, null],
+ ['slipped a tick through the swing stop (94.75)',              {...L,MaxRun:130,ExitPrice:94.75,HitEntry:true,SwingHit:true,SwingStop:95},     [null,0,one(95)], /the exit is the trailed stop/, null],
+ ['swing stop carried above entry (110), hit, 0.95 later',      {...L,MaxRun:156.75,ExitPrice:156.75,SwingHit:true,SwingStop:110},              [W95,W95,one(110)], null, null],
+ ['swing stop above entry, only the entry box ticked',          {...L,MaxRun:156.75,ExitPrice:156.75,HitEntry:true,SwingStop:110},              [W95,0,one(110)], null, null],
+ ['swing stop typed but never hit',                             {...L,MaxRun:156.75,ExitPrice:156.75,SwingStop:95},                             same(W95), null, null],
+ ['swing box ticked, price blank',                              {...L,MaxRun:156.75,ExitPrice:156.75,HitEntry:true,SwingHit:true},              [W95,0,null], /Swing Stop Price is blank/, null],
+ ['swing stop sitting on the L1 price (78.75)',                {...L,L1Filled:true,MaxRun:130,ExitPrice:61.8,HitEntry:true,SwingHit:true,SwingStop:78.75}, [-1,0,one(78.75)], null, null],
+ ['swing stop typed below L1',                                  {...L,MaxRun:156.75,ExitPrice:156.75,HitEntry:true,SwingHit:true,SwingStop:70}, [W95,0,null], /sits outside the trade/, null],
+ ['0.618 printed, closed by hand at 140',                       {...L,MaxRun:150,ExitPrice:140},                                                same(one(140)), null, null],
+ ['0.618 printed, no exit: unknown',                            {...L,MaxRun:130},                                                              same(null), /no exit price/, null],
+ ['Max Run at 0.95, the trailed exit (97) typed',               {...L,MaxRun:156.75,ExitPrice:97},                                              [W95,0,one(97)], null, /read as the trailed stop going first/],
+ ['one tick short of 0.618 (123.25)',                           {...L,MaxRun:123.25,ExitPrice:110},                                             same(one(110)), null, /closed before 0.618/],
+ ['0.618 touched exactly (123.50), then the stop',              {...L,L1Filled:true,MaxRun:123.5,ExitPrice:61.8,HitEntry:true,SwingHit:true,SwingStop:98}, [-1,0,one(98)], null, null],
+ ['one tick short of 0.95 (156.50), closed there',              {...L,MaxRun:156.5,ExitPrice:156.5},                                            same(one(156.5)), null, null],
+ ['entry box ticked but Max Run short of 0.618',                {...L,MaxRun:120,ExitPrice:95,HitEntry:true},                                   same(one(95)), /never reached 0.618/, /closed before 0.618/],
+ ['exit beyond Max Run',                                        {...L,MaxRun:130,ExitPrice:156.75},                                             same(W95), /beyond Max Run/, null],
+ ['no Max Run, out at 0.95',                                    {...L,ExitPrice:156.75},                                                        same(W95), /no Max Run/, null],
+ ['only the fib typed',                                         {...L},                                                                         same(null), /nothing to score/, null],
+ ['short mirror: back through the swing stop (105), then 0.95', {...SH,MaxRun:43.25,ExitPrice:43.25,HitEntry:true,SwingHit:true,SwingStop:105}, [W95,0,one(95)], null, null],
+ ['short mirror: L1 first, both off at 0.55 (83.25)',           {...SH,L1Filled:true,MaxRun:83.25,ExitPrice:83.25},                             same(W55), null, null],
+ ['swing on the wrong side of the stop',                        {...L,Anchor:60,MaxRun:130,ExitPrice:100},                                      same(null), /wrong side/, null],
+];
+const KEYS=['hold','trailE','trailS'], close=(a,b)=>a===null||b===null?a===b:Math.abs(a-b)<1e-6;
+for(const [name,row,exp,why,note] of whole){
+  const o=computeWhole(row), bad=[];
+  KEYS.forEach((k,i)=>{ if(!close(o.r[k],exp[i])) bad.push(`${k}: got ${o.r[k]}, expected ${exp[i]}`); });
+  for(const [lab,re,got] of [['flag',why,o.why],['note',note,o.note]]) if(re ? !re.test(got||'') : !!got) bad.push(`${lab}: got "${got}", expected ${re}`);
+  console.log((bad.length?'FAIL ':'ok   ')+'whole: '+name); if(bad.length){fails++; bad.forEach(b=>console.log('    '+b));}
+}
+// The ladder on the index CFDs, against the prices TradingView printed beside the fib on a real US100 chart.
+{ const g=computeWhole({Direction:'Long',Pair:'US100',StopPrice:25649.8,Anchor:25872,MaxRun:25860.9,ExitPrice:25860.9});
+  const exp={entry:25734.7,l1Price:25687.6,arm:25787.1,tp:25860.9,l1Tp:25772,oneR:122.7}, bad=Object.keys(exp).filter(k=>Math.abs(g[k]-exp[k])>1e-6);
+  if(!close(g.r.hold,126.2/122.7)) bad.push('hold');
+  console.log((bad.length?'FAIL ':'ok   ')+'whole: US100 ladder matches the chart'); if(bad.length){fails++; console.log('    ',bad,g);} }
+// Walk prices a tick at a time, play the three exits by the rules, fill the row in the way the page asks, and
+// the scorer has to land on the same R. This checks the scorer against the rules, not against my reading of a row.
+{ let seed=20261211; const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/2**32; };
+  const S=61.8,E=100,B=78.75,TL=116.75,ARM=123.5,TP=156.75, R2=p=>((p-E)+(p-B))/oneR, seen={}; let wrong=0, N=600;
+  for(let n=0;n<N;n++){
+    let p=E, hi=E, lo=E, l1=false, armed=false, sw=null, back=false, hitS=false, out=null, eR=null, sR=null;
+    while(out==null){
+      p+=rnd()<0.5?-0.25:0.25; hi=Math.max(hi,p);
+      if(armed){ if(p<=E&&!back){ back=true; eR=0; } if(p<=sw&&!hitS){ hitS=true; sR=one(sw); } }
+      if(!l1&&p<=B) l1=true;
+      if(!armed&&!l1){ lo=Math.min(lo,p); if(p>=ARM){ armed=true; sw=lo-0.25; } }
+      if(p<=S) out=S; else if(l1&&p>=TL) out=TL; else if(!l1&&p>=TP) out=TP;
+    }
+    const hold=l1?R2(out):one(out), want=[hold, eR??hold, sR??hold];
+    const row={...L,MaxRun:hi,ExitPrice:out,L1Filled:l1,HitEntry:back,SwingHit:hitS,SwingStop:hitS?sw:null}, o=computeWhole(row);
+    const kind=(armed?'0.618 first':l1?'L1 first':'other')+(l1&&armed?', then L1':'')+(out===S?', stop':out===TL?', 0.55':', 0.95')+(back?(hitS?', back past the swing':', back to entry'):'');
+    seen[kind]=(seen[kind]||0)+1;
+    if(o.why||!KEYS.every((k,i)=>close(o.r[k],want[i]))){ if(!wrong++) console.log('    first miss:',kind,row,'got',o.r,'want',want,o.why); }
+  }
+  console.log((wrong?'FAIL ':'ok   ')+`whole: ${N} simulated trades score what the rules paid`); if(wrong){ fails++; console.log(`    ${wrong} wrong`); }
+  Object.entries(seen).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>console.log(`       ${String(v).padStart(3)}  ${k}`)); }
 console.log(fails?`\n${fails} FAILING`:'\nall vectors pass');
 process.exit(fails?1:0);

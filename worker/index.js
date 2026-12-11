@@ -378,6 +378,15 @@ const TCLV_GHAZALA = { name: 'tclv-ghazala', ds: '42f7e541-46b5-8113-9e87-000bb4
 const TCLV_REYNALDO = { name: 'tclv-reynaldo', ds: '4317e541-46b5-816f-ab06-000b18be403a', db: '4317e54146b58179b979d2bec8aa7959',
   log: 'Trade Log — TCLV (Reynaldo)', page: 'the TCLV - Reynaldo page',
   required: TCLV_MURRAY.required };
+// Grant (2026-12-11): the client log with his own way out. Everything comes off at 0.95, or at 0.55 once L1
+// fills, and what is under test is the stop after 0.618 prints. So the partial's checkbox becomes "Hit entry
+// after 0.618", and the swing-stop trail brings a box and a price of its own. The board scores it as exits:'whole'.
+const TCLV_GRANT = { name: 'tclv-grant', ds: '4337e541-46b5-8121-a5cc-000b33ea275b', db: '4337e54146b581f49c80e9a80e343e89',
+  log: 'Trade Log — TCLV (Grant)', page: 'the TCLV - Grant page',
+  hitEntry: 'Hit entry after 0.618', solved: { arm: 'Trail at 0.618', tp: 'TP 0.95', l1Tp: 'L1 TP 0.55' },
+  required: ['#','Trade','Date','Session','Timeframe','Pair','Direction',
+    'Stop Price (0 of Fib)','1 of Fib Price','Max Run','Exit Price','L1 Filled',
+    'Hit entry after 0.618','Hit swing stop after 0.618','Swing Stop Price','EMAs aligned','Notes'] };
 const V4_FUTURES_DATA_SOURCE = '36c587c3-62eb-4387-bd8c-f792ce46cf46'; // VCL Clarity V4 — FUTURES (MNQ/MES/MGC, 15s only)
 const V4_FUTURES_DB = '8a5b399ef07d442498a69e3a83f4e052';     // same log, classic /databases endpoint
 
@@ -771,11 +780,14 @@ async function computeTclv(token, cfg = TCLV_MAIN) {
       // Facts, not choices: which branch scores the trade.
       L1Filled:     !!getProp(t, 'L1 Filled'),
       EmaAligned:   !!getProp(t, 'EMAs aligned'),
-      HitEntry:     !!getProp(t, 'Hit entry after partial'),   // client logs: the checkbox in place of Back to Entry Time
+      HitEntry:     !!getProp(t, cfg.hitEntry || 'Hit entry after partial'),   // client logs: the checkbox in place of Back to Entry Time
+      SwingHit:     !!getProp(t, 'Hit swing stop after 0.618'),                // Grant's log only: the stop under the swing low went,
+      SwingStop:    getProp(t, 'Swing Stop Price'),                            // and where it was sitting
       // The log's own solved columns, passed through so the board can cross-check its
       // arithmetic against Notion's and flag a row where the two disagree.
-      solved: { entry: getProp(t, 'Entry Price'), l1: getProp(t, 'L1 Price'), tp: getProp(t, 'TP 0.618'),
-                t1272: getProp(t, 'Target 1.272'), oneR: getProp(t, '1R (price)'), rangePct: getProp(t, 'Range %') },
+      solved: { entry: getProp(t, 'Entry Price'), l1: getProp(t, 'L1 Price'),
+                ...Object.fromEntries(Object.entries(cfg.solved || { tp: 'TP 0.618', t1272: 'Target 1.272' }).map(([k, col]) => [k, getProp(t, col)])),
+                oneR: getProp(t, '1R (price)'), rangePct: getProp(t, 'Range %') },
       Notes:     getProp(t, 'Notes'),
     };
     // Scaffolding rows are returned separately so a probe can verify the formulas, but
@@ -1158,6 +1170,7 @@ export default {
         'tclv-erik':  () => computeTclv(env.NOTION_TOKEN, TCLV_ERIK),
         'tclv-ghazala': () => computeTclv(env.NOTION_TOKEN, TCLV_GHAZALA),
         'tclv-reynaldo': () => computeTclv(env.NOTION_TOKEN, TCLV_REYNALDO),
+        'tclv-grant': () => computeTclv(env.NOTION_TOKEN, TCLV_GRANT),
         'v3-craig':  () => computeCraig(env.NOTION_TOKEN),
         'v3-raw':    () => computeV3Raw2(env.NOTION_TOKEN),
         'v3-shots':  () => computeV3Shots(env.NOTION_TOKEN),
