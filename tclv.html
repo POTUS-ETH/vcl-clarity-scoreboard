@@ -226,7 +226,7 @@ table.sp tr.sptot{color:#c3c9d4}
   <div class="hd">
     <div><h1>TCLV</h1><div class="sub">TCL 2.0 ladder off a swing-high AVWAP · two fills · futures 15s + crypto 1m · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1.272 · 1R = the full ladder</div></div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <div class="tg" id="classTg"><button data-c="all" class="on">ALL</button><button data-c="futures">FUTURES</button><button data-c="crypto">CRYPTO</button></div>
+      <div class="tg" id="typeTg" title="where the trade was taken: the Type column in the log"><button data-t="all" class="on">ALL</button><button data-t="Replay">REPLAY</button><button data-t="Paper">PAPER</button><button data-t="Live">LIVE</button></div>
       <div class="tg" id="pairTg"></div>
       <div class="tg" id="traderTg" title="who took the trade"></div>
       <div class="tg" id="tfTg" title="chart timeframe"></div>
@@ -285,8 +285,6 @@ const MGMTS_OBVS=[
   {k:'runS', fam:'p2',   label:'Run to 1.272 · 50% @ 0.618, stop under swing low, runner out at 1.272', short:'RunS',  mid:'Run\u00a0to\u00a01.272\u00a0· swing\u00a0stop', color:'hsl(270,85%,74%)'}];
 const FOOT_OBVS='R math: you type four prices — the stop at fib 0, the swing at fib 1, Max Run and your exit. The board solves L1 at 0.17, entry at 0.382, TP at 0.618 and the runner targets at fib 1 and 1.272, each snapped to the instrument\'s tick (MNQ and MES 0.25, MGC 0.10, MYM 1, crypto 0.02), and 1R is the risk of those snapped orders, (entry − stop) + (L1 − stop), on every trade whether or not L1 filled — 0.552 of the fib before snapping, so a base hit pays about +0.43R, L1 back to entry about +0.38R, a run to fib 1 about +0.77R, a run to 1.272 about +1.02R and one back to entry about +0.21R. Max Run touching a snapped price is that order filling. The exit settles the rest: at or through the stop is the stop-out (both units, −1R), through the L1 price means L1 filled, and after the partial the runner closes at its target if it printed, otherwise wherever you got out. As traded — half at 0.618, the rest at your exit — is the dashed line on the reach curve. A typed Back to Entry Time is the one thing the exit cannot show; an exit at or below entry counts as yes. When price came back to entry and also printed a run\'s target, the entry-stop run is scored at entry unless the clocks show the target came first: 1.272 clocked before the return, or a return that was the exit itself. The event clocks — 0.618, 1.272, back to entry, L1 to entry, exit — give every method its own time in trade; fib 1 has no clock, so a run to 1 that filled there has no closing time.';
 let MGMTS=MGMTS_OBVS.slice();
-// Instrument class filter — futures and crypto share this log, so the top toggle splits
-// them. 'all' is legitimate: the R math is identical, only the tick grid differs.
 // ── this board ───────────────────────────────────────────────────────────────
 // TCLV is its own file: the scorer is the TCL 2.0 two-fill ladder, not the single-fill R
 // ladder the V6 family shares. Everything downstream of computeR — stats, matrix, fan,
@@ -295,22 +293,22 @@ let MGMTS=MGMTS_OBVS.slice();
 // testers; a client board (Murray, 2026-11-21) is the same scorer on a log that holds only what
 // scoring needs, so every card that reads a column it does not have is switched off.
 const BOARDS={
-  tclv:  {view:'tclv', title:'TCLV', log:'Trade Log — TCLV', futuresOnly:false,
+  tclv:  {view:'tclv', title:'TCLV', log:'Trade Log — TCLV',
           sub:'TCL 2.0 ladder off a swing-high AVWAP · two fills · futures 15s + crypto 1m · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:true, emas:true, time:true, context:true, nth:true}},
-  murray:{view:'tclv-murray', title:'TCLV - Murray', log:'Trade Log — TCLV (Murray)', futuresOnly:false,
+  murray:{view:'tclv-murray', title:'TCLV - Murray', log:'Trade Log — TCLV (Murray)',
           sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
-  erik:  {view:'tclv-erik', title:'TCLV - Erik', log:'Trade Log — TCLV (Erik)', futuresOnly:false,
+  erik:  {view:'tclv-erik', title:'TCLV - Erik', log:'Trade Log — TCLV (Erik)',
           sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
-  ghazala:{view:'tclv-ghazala', title:'TCLV - Ghazala', log:'Trade Log — TCLV (Ghazala)', futuresOnly:false,
+  ghazala:{view:'tclv-ghazala', title:'TCLV - Ghazala', log:'Trade Log — TCLV (Ghazala)',
           sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
-  reynaldo:{view:'tclv-reynaldo', title:'TCLV - Reynaldo', log:'Trade Log — TCLV (Reynaldo)', futuresOnly:false,
+  reynaldo:{view:'tclv-reynaldo', title:'TCLV - Reynaldo', log:'Trade Log — TCLV (Reynaldo)',
           sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 / TP 0.618 / runner 1 or 1.272 · 1R = the full ladder',
           cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
-  grant: {view:'tclv-grant', title:'TCLV - Grant', log:'Trade Log — TCLV (Grant)', futuresOnly:false, exits:'whole',
+  grant: {view:'tclv-grant', title:'TCLV - Grant', log:'Trade Log — TCLV (Grant)', exits:'whole',
           sub:'TCL 2.0 ladder · two fills · stop 0 / L1 0.17 / entry 0.382 · all off at 0.95, or at 0.55 once L1 fills · trail from 0.618 · 1R = the full ladder',
           cards:{minutes:false, emas:true, time:false, context:false, nth:false}},
 };
@@ -327,13 +325,16 @@ const CARDS=Object.assign({ema:false, anchor:false}, BOARD.cards);
 document.title=BOARD.title;
 { const h=document.querySelector('h1'), sb=document.querySelector('.sub');
   if(h) h.textContent=BOARD.title.toUpperCase(); if(sb) sb.textContent=BOARD.sub; }
-let CLASS='all';
+// Where the trade was taken — Replay, Paper or Live — from the log's Type column. It replaced the
+// futures / crypto toggle (POTUS 2026-12-11: "instead of futures and crypto add a replay, paper, live
+// filter"); Erik had been tagging Type on his own log since 16 Nov.
+let TYPE='all';
 const FUTURES=['MNQ','MES','MGC','MYM','US100','US500'];   // the index CFDs sit with the index futures
-const isFutures=p=>FUTURES.includes(p);
+const isFutures=p=>FUTURES.includes(p);                       // only orders the pair toggle now
 let ALL_TRADES=[], TRADES=[];
 let PAIR='all';
 // Two people test TCLV — POTUS on the 15s, Gonza on the 1m (POTUS 2026-10-29) — so the board
-// flips by who took the trade and by chart timeframe, on top of class and pair.
+// flips by who took the trade and by chart timeframe, on top of type and pair.
 let TRADER='all', TF='all';
 
 function num(x){ return (x===null||x===undefined||x==='')?null:Number(x); }
@@ -361,7 +362,7 @@ function computeR(row){
               l1:!!row.L1Filled, hitEntry:!!row.HitEntry || hhmmToMin(row.BackTime)!=null, emaAligned:!!row.EmaAligned,
               times:{entry:row.EntryTime||null, tp:row.TpTime||null, t1272:row.T1272Time||null, back:row.BackTime||null, l1entry:row.L1EntryTime||null, exit:row.ExitTime||null}, tIn:null,
               vwap:num(row.SessionVwap), dayPoc:num(row.DayPoc), dayVah:num(row.DayVah), dayVal:num(row.DayVal), sessPoc:num(row.SessionPoc),
-              trader:row.Trader||null, timeframe:row.Timeframe||null,
+              trader:row.Trader||null, timeframe:row.Timeframe||null, type:row.Type||null,
               stop:S, anchor:A, exit:X, r, raw:row, why:null, note:null};
   if(S==null||A==null){ if(S!=null||A!=null) base.why='stop price or 1 of fib price missing'; return base; }
   const dir = row.Direction==='Long' ? 1 : row.Direction==='Short' ? -1 : null;
@@ -553,7 +554,7 @@ function computeWhole(row){
 function applyFilters(){
   let pool=ALL_TRADES.slice();
   if(PAIR!=='all') pool=pool.filter(t=>t.pair===PAIR);
-  if(CLASS!=='all') pool=pool.filter(t=>isFutures(t.pair)===(CLASS==='futures'));
+  if(TYPE!=='all') pool=pool.filter(t=>t.type===TYPE);   // a row with no Type counts only under ALL
   if(TRADER!=='all') pool=pool.filter(t=>t.trader===TRADER);
   if(TF!=='all') pool=pool.filter(t=>t.timeframe===TF);
   TRADES = decorate(pool);
@@ -1729,7 +1730,7 @@ function evidenceBar(pool, all){
   if(assumed.length) notes.push(`<span title="${assumed.map(t=>'#'+(t.n??'?')+' '+t.note).join(' · ').replace(/"/g,'&quot;')}" style="cursor:help">${assumed.length} scored on the ladder's own logic — hover, or open a day</span>`);
   return `<div class="ebar">
     ${verdictLine(pool)}
-    <div class="eb2">${mix}${who?' · by trader: '+who:''}${PAIR==='all'?'':' · filtered to '+PAIR}${CLASS==='all'?'':' · '+CLASS.toUpperCase()}${TRADER==='all'?'':' · '+TRADER}${TF==='all'?'':' · '+TF}${notes.length?' — '+notes.join(' · '):''}</div>
+    <div class="eb2">${mix}${who?' · by trader: '+who:''}${PAIR==='all'?'':' · filtered to '+PAIR}${TYPE==='all'?'':' · '+TYPE.toUpperCase()}${TRADER==='all'?'':' · '+TRADER}${TF==='all'?'':' · '+TF}${notes.length?' — '+notes.join(' · '):''}</div>
   </div>`;
 }
 
@@ -1800,6 +1801,8 @@ function render(){
   if(!pool.length){
     const e='<div class="card"><div class="empty-note">'+(LAST_HINT
       ? '<b>'+LAST_HINT+'</b>'+(LAST_ACCESS?' <span class="mini" title="'+LAST_ACCESS.replace(/"/g,'&quot;')+'" style="cursor:help">(hover for what Notion answered)</span>':'')
+      : TYPE!=='all' && !ALL_TRADES.some(t=>t.type===TYPE)
+        ? 'No trade on '+BOARD.log+' is tagged '+TYPE.toUpperCase()+' yet. Set the Type column to '+TYPE+' on the rows that were, or switch back to ALL.'
       : 'No trades match this filter yet — try switching the PAIR toggle, or log trades to '+BOARD.log+'.')+'</div></div>';
     if(e!==_lastBoardHTML){ _lastBoardHTML=e; board.innerHTML=e; }   // cache here too, or
     return;                                                          // empty→data→empty restores a stale string
@@ -1857,32 +1860,30 @@ function applyModel(){
   MGMTS = METHODS.slice();
   normalizeMethods();
 }
-// FUTURES / CRYPTO. Changing class changes which pairs exist, so the pair toggle is
-// rebuilt and a pair that no longer belongs falls back to ALL — otherwise switching
-// class while filtered to MNQ would silently show an empty board.
-function wireClassTg(){
-  document.querySelectorAll('#classTg button').forEach(b=>{
-    b.onclick=()=>{ const v=b.dataset.c; if(v===CLASS) return;
-      document.querySelectorAll('#classTg button').forEach(x=>x.classList.toggle('on',x===b));
-      CLASS=v; buildPairTg(); buildFacetTgs(); applyFilters(); writeStatus(); render(); };
+// REPLAY / PAPER / LIVE. Unlike the pair, trader and timeframe toggles these buttons are fixed in
+// the markup, not built from the log: the filter has to be there before anyone has tagged a trade,
+// and a type with nothing tagged says so on the board instead of vanishing from the toggle.
+function wireTypeTg(){
+  document.querySelectorAll('#typeTg button').forEach(b=>{
+    b.onclick=()=>{ const v=b.dataset.t; if(v===TYPE) return;
+      document.querySelectorAll('#typeTg button').forEach(x=>x.classList.toggle('on',x===b));
+      TYPE=v; applyFilters(); writeStatus(); render(); };
   });
 }
-// The pair toggle is built from the log and scoped to the current class, not declared in
-// the markup: a new instrument in Notion must reach the toggle without a code change, and
-// the futures pairs must not appear while CRYPTO is selected.
+// The pair toggle is built from the log, not declared in the markup: a new instrument in Notion
+// must reach the toggle without a code change. Futures and the index CFDs sort ahead of crypto.
 function buildPairTg(){
   const el=document.getElementById('pairTg'); if(!el) return;
-  const inClass = t => CLASS==='all' || isFutures(t.pair)===(CLASS==='futures');
-  const opts=[...new Set(ALL_TRADES.filter(inClass).map(t=>t.pair).filter(Boolean))]
+  const opts=[...new Set(ALL_TRADES.map(t=>t.pair).filter(Boolean))]
     .sort((a,b)=>{ const fa=isFutures(a), fb=isFutures(b);
                    return fa===fb ? a.localeCompare(b) : (fa?-1:1); });
   // A filter offering one choice is not a filter.
   if(opts.length<2){ el.innerHTML=''; el.style.display='none'; PAIR='all'; return; }
   el.style.display='';
-  // Switching class can strip the selected pair out from under the filter — fall back to
+  // A pair can leave the log while it is selected (its rows deleted or retyped) — fall back to
   // ALL rather than silently rendering an empty board.
   if(PAIR!=='all' && !opts.includes(PAIR)) PAIR='all';
-  const sig=[CLASS,'all',...opts].join('|');
+  const sig=['all',...opts].join('|');
   if(el.dataset.sig===sig){
     el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.p===PAIR));
     return;
@@ -1932,7 +1933,7 @@ function buildFacetTgs(){
 }
 function writeStatus(){
   const st=document.getElementById('status'); if(!st) return;
-  st.textContent=`${TRADES.length} of ${ALL_TRADES.length} trade${ALL_TRADES.length===1?'':'s'} · ${PAIR.toUpperCase()}${CLASS==='all'?'':' · '+CLASS.toUpperCase()}${TRADER==='all'?'':' · '+TRADER}${TF==='all'?'':' · '+TF} · ${LAST_SRC}${LAST_HINT?' · log not readable':''} · ${new Date().toLocaleTimeString()}`;
+  st.textContent=`${TRADES.length} of ${ALL_TRADES.length} trade${ALL_TRADES.length===1?'':'s'} · ${PAIR.toUpperCase()}${TYPE==='all'?'':' · '+TYPE.toUpperCase()}${TRADER==='all'?'':' · '+TRADER}${TF==='all'?'':' · '+TF} · ${LAST_SRC}${LAST_HINT?' · log not readable':''} · ${new Date().toLocaleTimeString()}`;
 }
 const WORKER='https://vcl-clarity-scoreboard.potus-eth.workers.dev/?view='+BOARD.view;
 let firstLoad=true;
@@ -1987,10 +1988,7 @@ async function pollOnce(){
     }
   }
 }
-wireClassTg();
-// A futures-only board has nothing to toggle between — hide the class switch rather
-// than show a button that can only ever empty the board.
-if(BOARD.futuresOnly){ const b=document.querySelector('[data-c]'); if(b) (b.closest('.tg')||b.parentElement).style.display='none'; }
+wireTypeTg();
 applyModel();
 poll();
 setInterval(poll,5000);

@@ -755,6 +755,7 @@ async function computeTclv(token, cfg = TCLV_MAIN) {
       Pair:      getProp(t, 'Pair'),
       Direction: getProp(t, 'Direction'),
       Timeframe: getProp(t, 'Timeframe'),
+      Type:      getProp(t, 'Type'),             // Replay / Paper / Live: the board's top toggle filters on it
       Timezone:  getProp(t, 'Timezone'),
       EntryTime: getProp(t, 'Entry Time (HHMM)'),
       // The clocks that give every exit its own time in trade (POTUS 2026-10-29). Back to Entry
